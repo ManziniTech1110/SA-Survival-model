@@ -1,4 +1,4 @@
-# SA Survival Index: Can a South African Family Survive on Social Grant?
+# SA Survival Model: Can a South African Family Survive on Social Grant?
 
 **Author:** Lethabo Manzini (Manzini's Prediction Lab)
 

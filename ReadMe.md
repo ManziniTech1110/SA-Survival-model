@@ -19,11 +19,11 @@
 
 ## Overview
 
-If you look at South Africa's social grant debate from a distance, it is easy to get lost in abstract percentages. Up close, the math is blunt: the **SASSA Social Relief of Distress (SRD) grant sits at R370 a month**, while **Statistics South Africa's Food Poverty Line (FPL)** (the bare-minimum monthly rand amount one adult needs just to buy enough calories to avoid starvation, before rent, electricity, transport, or school shoes) will sit between **R887 and R962** per adult across the nine provinces by 2027.
+If you look at South Africa's social grant debate from a distance, it is easy to get lost in abstract percentages. Up close, the math is blunt: the SASSA Social Relief of Distress (SRD) grant sits at R370 a month, while Statistics South Africa's Food Poverty Line (FPL) (the bare-minimum monthly rand amount one adult needs just to buy enough calories to avoid starvation, before rent, electricity, transport, or school shoes) will sit between R887 and R962 per adult across the nine provinces by 2027.
 
-Most households do not consist of one isolated adult. When R370 has to stretch across a mother, a grandmother, and two children, how far does that money actually go, and how differently does that shock hit **Western Cape** versus **Eastern Cape** or **Limpopo**?
+Most households do not consist of one isolated adult. When R370 has to stretch across a mother, a grandmother, and two children, how far does that money actually go, and how differently does that shock hit Western Cape versus Eastern Cape or Limpopo?
 
-The **SA Survival Index** answers that question using actual provincial indicators rather than guesswork. Instead of leaving the findings locked inside a single script, the exact same analytical pipeline is implemented across **Python**, **R**, **Microsoft Excel**, and a **100% offline HTML/JavaScript simulation** so reviewers can audit the numbers, test different grant combinations, and verify every step independently.
+The SA Survival Model answers that question using actual provincial indicators rather than guesswork. Instead of leaving the findings locked inside a single script, the exact same analytical pipeline is implemented across **Python**, **R**, **Microsoft Excel**, and a **HTML/JavaScript simulation** so reviewers can audit the numbers, test different grant combinations, and verify every step independently.
 
 ## Features
 

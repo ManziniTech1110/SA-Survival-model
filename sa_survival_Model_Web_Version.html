@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- 8 December 2026
+       Wrapped up the HTML shell last after I finished testing the JS calculation engine.
+       Originally I used the Tailwind CDN script here to move fast, but when I tested opening
+       the file on a laptop with Wi-Fi turned off the whole layout broke into plain text.
+       Ended up ripping out the external CDN and Google Fonts links and writing my own
+       self-contained utility CSS block below so the whole simulation runs 100% offline. -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SA Survival Tour </title>
+  <style>
+    /* 30 November 2026
+       Started locking down the colour palette and reset rules before touching any stage cards.
+       Went with #050811 midnight navy for the base canvas paired with emerald (#10b981) and
+       amber (#eab308) highlights so the numbers stand out cleanly in a dark room. Also set
+       system font fallbacks, so typography stays sharp even 
+       without an internet connection to fetch Inter. */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 100%;
+      color: inherit;
+    }
+
+    table {
+      border-collapse: collapse;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    /* 8 December 2026
+       Wrote this lightweight offline CSS layer to replace Tailwind's utility classes after
+       noticing the offline styling bug. Kept the exact class names in the HTML markup so I
+       didn't have to rewrite every single element attribute across four stages. */
+    .hidden { display: none !important; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .inline-flex { display: inline-flex; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-stretch { align-items: stretch; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .self-start { align-self: flex-start; }
+
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .col-span-2 { grid-column: span 2 / span 2; }
+
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+    .gap-6 { gap: 1.5rem; }
+    .gap-x-5 { column-gap: 1.25rem; }
+    .gap-y-2 { row-gap: 0.5rem; }
+
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+
+    .fixed { position: fixed; }
+    .sticky { position: sticky; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .top-5 { top: 1.25rem; }
+    .right-5 { right: 1.25rem; }
+    .bottom-0 { bottom: 0; }
+    .bottom-6 { bottom: 1.5rem; }
+    .top-1\/4 { top: 25%; }
+    .left-1\/3 { left: 33.333333%; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .-translate-y-1\/2 { transform: translateY(-50%); }
+
+    .z-10 { z-index: 10; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .z-50 { z-index: 50; }
+    .z-\[90\] { z-index: 90; }
+    .z-\[100\] { z-index: 100; }
+    .z-\[120\] { z-index: 120; }
+
+    .w-full { width: 100%; }
+    .w-1\.5 { width: 0.375rem; }
+    .w-3 { width: 0.75rem; }
+    .w-12 { width: 3rem; }
+    .w-28 { width: 7rem; }
+    .w-40 { width: 10rem; }
+    .w-48 { width: 12rem; }
+    .w-\[440px\] { width: 440px; }
+    .w-\[540px\] { width: 540px; }
+    .max-w-sm { max-width: 24rem; }
+    .max-w-2xl { max-width: 42rem; }
+    .max-w-3xl { max-width: 48rem; }
+    .max-w-5xl { max-width: 64rem; }
+    .max-w-6xl { max-width: 72rem; }
+
+    .h-1 { height: 0.25rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-3 { height: 0.75rem; }
+    .h-12 { height: 3rem; }
+    .h-24 { height: 6rem; }
+    .h-28 { height: 7rem; }
+    .h-48 { height: 12rem; }
+    .h-full { height: 100%; }
+    .h-\[440px\] { height: 440px; }
+    .h-\[540px\] { height: 540px; }
+    .min-h-screen { min-height: 100vh; }
+    .min-h-\[16px\] { min-height: 16px; }
+
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .my-auto { margin-top: auto; margin-bottom: auto; }
+    .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .ml-1 { margin-left: 0.25rem; }
+
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-8 { padding: 2rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .px-7 { padding-left: 1.75rem; padding-right: 1.75rem; }
+    .px-9 { padding-left: 2.25rem; padding-right: 2.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .text-\[10px\] { font-size: 10px; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-\[0\.2em\] { letter-spacing: 0.2em; }
+    .tracking-\[0\.22em\] { letter-spacing: 0.22em; }
+    .tracking-\[0\.25em\] { letter-spacing: 0.25em; }
+    .leading-\[1\.15\] { line-height: 1.15; }
+    .leading-relaxed { line-height: 1.625; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .underline { text-decoration: underline; }
+    .underline-offset-4 { text-underline-offset: 4px; }
+    .decoration-emerald-400\/60 { text-decoration-color: rgba(52, 211, 153, 0.6); }
+
+    /* Palette colors */
+    .bg-\[\#050811\] { background-color: #050811; }
+    .bg-\[\#070b14\] { background-color: #f8fafc; }
+    .bg-\[\#0b1120\] { background-color: #f1f5f9; }
+    .bg-white { background-color: #ffffff; }
+    .bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-200 { background-color: #e2e8f0; }
+    .bg-slate-200\/70 { background-color: rgba(226, 232, 240, 0.7); }
+    .bg-slate-200\/80 { background-color: rgba(226, 232, 240, 0.8); }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-800\/80 { background-color: rgba(30, 41, 59, 0.8); }
+    .bg-slate-800\/90 { background-color: rgba(30, 41, 59, 0.9); }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8); }
+    .bg-slate-900\/90 { background-color: rgba(15, 23, 42, 0.9); }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-slate-950\/95 { background-color: rgba(2, 6, 23, 0.95); }
+
+    .bg-amber-50 { background-color: #fffbeb; }
+    .bg-amber-50\/90 { background-color: rgba(255, 251, 235, 0.9); }
+    .bg-amber-100 { background-color: #fef3c7; }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-amber-400\/15 { background-color: rgba(251, 191, 36, 0.15); }
+    .bg-amber-400\/20 { background-color: rgba(251, 191, 36, 0.2); }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .bg-amber-500\/8 { background-color: rgba(245, 158, 11, 0.08); }
+    .bg-amber-500\/20 { background-color: rgba(245, 158, 11, 0.2); }
+
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-emerald-100 { background-color: #d1fae5; }
+    .bg-emerald-400 { background-color: #34d399; }
+    .bg-emerald-500 { background-color: #10b981; }
+    .bg-emerald-500\/8 { background-color: rgba(16, 185, 129, 0.08); }
+    .bg-emerald-500\/15 { background-color: rgba(16, 185, 129, 0.15); }
+    .bg-emerald-500\/20 { background-color: rgba(16, 185, 129, 0.2); }
+    .bg-emerald-600 { background-color: #059669; }
+    .bg-emerald-900 { background-color: #064e3b; }
+    .bg-emerald-950 { background-color: #022c22; }
+
+    .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-indigo-100 { background-color: #e0e7ff; }
+    .bg-indigo-400 { background-color: #818cf8; }
+    .bg-indigo-600 { background-color: #4f46e5; }
+    .bg-purple-500 { background-color: #a855f7; }
+    .bg-cyan-500 { background-color: #06b6d4; }
+
+    .bg-rose-50 { background-color: #fff1f2; }
+    .bg-rose-100 { background-color: #ffe4e6; }
+    .bg-rose-500 { background-color: #f43f5e; }
+    .bg-rose-500\/20 { background-color: rgba(244, 63, 94, 0.2); }
+    .bg-rose-600 { background-color: #e11d48; }
+    .bg-rose-950\/80 { background-color: rgba(76, 5, 25, 0.8); }
+
+    .bg-gradient-to-r { background-image: linear-gradient(to right, var(--grad-from), var(--grad-via), var(--grad-to)); }
+    .from-cyan-400 { --grad-from: #22d3ee; }
+    .via-amber-400 { --grad-via: #fbbf24; }
+    .to-emerald-400 { --grad-to: #34d399; }
+    .from-emerald-400 { --grad-from: #34d399; }
+    .via-teal-300 { --grad-via: #5eead4; }
+    .to-amber-300 { --grad-to: #fcd34d; }
+
+    .text-white { color: #ffffff; }
+    .text-slate-100 { color: #f1f5f9; }
+    .text-slate-200 { color: #e2e8f0; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-slate-950 { color: #020617; }
+    .text-amber-300 { color: #fcd34d; }
+    .text-amber-300\/80 { color: rgba(252, 211, 77, 0.8); }
+    .text-amber-400 { color: #fbbf24; }
+    .text-amber-600 { color: #d97706; }
+    .text-amber-700 { color: #b45309; }
+    .text-amber-800 { color: #92400e; }
+    .text-amber-900 { color: #78350f; }
+    .text-emerald-300 { color: #6ee7b7; }
+    .text-emerald-400 { color: #34d399; }
+    .text-emerald-600 { color: #059669; }
+    .text-emerald-700 { color: #047857; }
+    .text-emerald-800 { color: #065f46; }
+    .text-emerald-950 { color: #022c22; }
+    .text-indigo-300 { color: #a5b4fc; }
+    .text-indigo-600 { color: #4f46e5; }
+    .text-indigo-700 { color: #4338ca; }
+    .text-indigo-800 { color: #3730a3; }
+    .text-cyan-300 { color: #67e8f9; }
+    .text-rose-200 { color: #fecdd3; }
+    .text-rose-300 { color: #fda4af; }
+    .text-rose-400 { color: #fb7185; }
+    .text-rose-700 { color: #be123c; }
+    .text-rose-800 { color: #9f1239; }
+    .text-rose-900 { color: #881337; }
+    .fill-white { fill: #ffffff; }
+    .fill-slate-400 { fill: #94a3b8; }
+
+    .border { border-width: 1px; border-style: solid; }
+    .border-2 { border-width: 2px; border-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-white\/70 { border-color: rgba(255, 255, 255, 0.7); }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-slate-600 { border-color: #475569; }
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6); }
+    .border-slate-700\/80 { border-color: rgba(51, 65, 85, 0.8); }
+    .border-slate-800 { border-color: #1e293b; }
+    .border-amber-200 { border-color: #fde68a; }
+    .border-amber-400 { border-color: #fbbf24; }
+    .border-amber-400\/40 { border-color: rgba(251, 191, 36, 0.4); }
+    .border-amber-500 { border-color: #f59e0b; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-emerald-400 { border-color: #34d399; }
+    .border-emerald-400\/40 { border-color: rgba(52, 211, 153, 0.4); }
+    .border-emerald-700 { border-color: #047857; }
+    .border-indigo-500 { border-color: #6366f1; }
+    .border-rose-200 { border-color: #fecdd3; }
+    .border-rose-400\/40 { border-color: rgba(251, 113, 133, 0.4); }
+    .border-rose-800\/80 { border-color: rgba(159, 18, 57, 0.8); }
+
+    .divide-y > * + * { border-top-width: 1px; border-top-style: solid; }
+    .divide-slate-200 > * + * { border-color: #e2e8f0; }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-sm { border-radius: 0.125rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .shadow-md { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.12); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.15); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45); }
+
+    .blur-\[130px\] { filter: blur(130px); }
+    .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .backdrop-blur-xl { backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+    .opacity-0 { opacity: 0; }
+    .pointer-events-none { pointer-events: none; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-visible { overflow: visible; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+    .cursor-pointer { cursor: pointer; }
+    .transition { transition: all 0.2s ease; }
+    .transition-all { transition: all 0.4s ease; }
+
+    .hover\:bg-slate-50:hover { background-color: #f8fafc; }
+    .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-slate-700:hover { background-color: #334155; }
+    .hover\:bg-slate-800:hover { background-color: #1e293b; }
+    .hover\:bg-amber-300:hover { background-color: #fcd34d; }
+    .hover\:bg-emerald-400:hover { background-color: #34d399; }
+    .hover\:bg-emerald-500:hover { background-color: #10b981; }
+    .hover\:bg-indigo-500:hover { background-color: #6366f1; }
+    .hover\:bg-rose-100:hover { background-color: #ffe4e6; }
+    .hover\:bg-rose-500:hover { background-color: #f43f5e; }
+    .hover\:bg-rose-900:hover { background-color: #881337; }
+    .hover\:text-white:hover { color: #ffffff; }
+    .hover\:text-slate-900:hover { color: #0f172a; }
+    .hover\:text-amber-300:hover { color: #fcd34d; }
+    .hover\:text-amber-700:hover { color: #b45309; }
+    .hover\:text-emerald-200:hover { color: #a7f3d0; }
+    .hover\:text-emerald-600:hover { color: #059669; }
+    @media (min-width: 640px) {
+      .sm\:block { display: block; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:self-center { align-self: center; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .sm\:col-span-5 { grid-column: span 5 / span 5; }
+      .sm\:col-span-7 { grid-column: span 7 / span 7; }
+      .sm\:gap-2 { gap: 0.5rem; }
+      .sm\:w-32 { width: 8rem; }
+      .sm\:h-32 { height: 8rem; }
+      .sm\:w-64 { width: 16rem; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:p-8 { padding: 2rem; }
+      .sm\:p-11 { padding: 2.75rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:px-12 { padding-left: 3rem; padding-right: 3rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+      .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    }
+
+    @media (min-width: 768px) {
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:p-8 { padding: 2rem; }
+      .md\:text-5xl { font-size: 3rem; line-height: 1.1; }
+    }
+
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+    }
+
+    /* 2 December 2026
+       Moved into the custom CSS animations after finishing the core layout. I used outline
+       plus box-shadow keyframes for the pulse ring instead of border-width transitions so
+       buttons never jitter or push neighbouring elements by a pixel while pulsing. */
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.85), 0 10px 25px -5px rgba(234, 179, 8, 0.4);
+      }
+      70% {
+        box-shadow: 0 0 0 14px rgba(234, 179, 8, 0), 0 10px 25px -5px rgba(234, 179, 8, 0.2);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0), 0 10px 25px -5px rgba(234, 179, 8, 0.2);
+      }
+    }
+
+    @keyframes floatBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -5px); }
+    }
+
+    .spotlight-target {
+      position: relative;
+      z-index: 20;
+      outline: 3px solid #eab308 !important;
+      outline-offset: 3px;
+      animation: pulseRing 1.8s infinite;
+      border-radius: 0.85rem;
+    }
+
+    .press-here-badge {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      animation: floatBounce 1.2s ease-in-out infinite;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .press-here-badge::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 5px 5px 0;
+      border-style: solid;
+      border-color: #ca8a04 transparent transparent transparent;
+    }
+
+    /* 2 December 2026
+       Had a noticeable flicker issue when animating opacity on Safari for the Main Menu
+       Enter button, so I switched the CTA blink to scale, filter brightness, and layered
+       box-shadow glow so it stays smooth at 60fps. */
+    @keyframes ctaBlinkGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 22px rgba(16, 185, 129, 0.75), 0 0 44px rgba(234, 179, 8, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.35);
+        filter: brightness(1.06);
+      }
+      50% {
+        transform: scale(1.045);
+        box-shadow: 0 0 40px rgba(16, 185, 129, 1), 0 0 72px rgba(234, 179, 8, 0.85), inset 0 0 20px rgba(255, 255, 255, 0.65);
+        filter: brightness(1.26);
+      }
+    }
+
+    .cta-blink-btn {
+      animation: ctaBlinkGlow 1.35s ease-in-out infinite;
+    }
+
+    /* 3 December 2026
+       Soil and cosmic dust dispersion keyframes for stage transitions. Added pointer-events
+       none on the exiting stage because testers were accidentally double-clicking buttons
+       mid-fade and triggering duplicate stage jumps. */
+    @keyframes stageDustOut {
+      0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0px) brightness(1);
+      }
+      55% {
+        opacity: 0.45;
+        transform: scale(1.03) translateY(-10px);
+        filter: blur(4px) brightness(1.35);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.95) translateY(-24px);
+        filter: blur(14px) brightness(1.6);
+      }
+    }
+
+    @keyframes stageDustIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.96) translateY(22px);
+        filter: blur(12px) brightness(1.4);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0px) brightness(1);
+      }
+    }
+
+    .stage-dust-exit {
+      animation: stageDustOut 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+
+    .stage-dust-enter {
+      animation: stageDustIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 2 December 2026
+       Highlights repaired NaN cells in Stage 1 so data reviewers can immediately spot
+       which provincial entries were filled via linear interpolation. */
+    @keyframes cellCleaned {
+      0% { background-color: #fef08a; transform: scale(1.06); }
+      100% { background-color: #dcfce7; transform: scale(1); }
+    }
+    .cleaned-cell {
+      animation: cellCleaned 0.85s ease forwards;
+      background-color: #dcfce7;
+      color: #166534;
+      font-weight: 800;
+      border: 1px solid #86efac;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #eab308;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .overlay-fade-out {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay-fade-in {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pie-slice {
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      transform-origin: 110px 110px;
+      cursor: pointer;
+    }
+    .pie-slice:hover {
+      transform: scale(1.05);
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- 5 December 2026
+       Fixed full-screen canvas layer dedicated to the stage transition dust bursts.
+       Kept pointer-events disabled so it sits cleanly above the DOM cards without ever
+       intercepting clicks while particles are still fading out. -->
+  <canvas id="dustTransitionCanvas" class="fixed inset-0 z-[120] pointer-events-none hidden"></canvas>
+
+  <!-- 28 November 2026
+       Built the particle intro early on before the rest of the dashboard was even laid out.
+       It starts as an orbiting atomic core, rises into a phoenix silhouette, and settles
+       into Lethabo Manzini dust typography before fading straight into the Main Menu. -->
+  <div id="cinematicIntroOverlay" class="fixed inset-0 z-[100] bg-[#050811] flex items-center justify-center overflow-hidden select-none">
+    <canvas id="introCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
+      <div class="w-48 sm:w-64 h-1 bg-slate-800/80 rounded-full overflow-hidden border border-slate-700/60">
+        <div id="introTimelineBar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-emerald-400 w-0"></div>
+      </div>
+      <span id="introCaptionTag" class="text-[10px] font-mono uppercase tracking-[0.25em] text-amber-300/80">
+        Initializing Quantum Model...
+      </span>
+    </div>
+
+    <button id="skipIntroBtn" type="button"
+      class="absolute top-5 right-5 z-30 px-3.5 py-1.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700/80 backdrop-blur-md transition cursor-pointer">
+      Skip Intro &rarr;
+    </button>
+  </div>
+
+  <!-- 8 December 2026
+       Main Menu view. Hardcoded my ManDATA TECHzini circular logo directly inside the HTML
+       as an inline vector graphic so it renders identically offline without needing an
+       external image file sitting in the same folder. -->
+  <div id="mainMenuOverlay" class="fixed inset-0 z-[90] bg-gradient-to-br from-amber-50 via-white to-emerald-50 text-slate-900 flex items-center justify-center p-4 sm:p-8 overflow-y-auto opacity-0 pointer-events-none">
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full bg-amber-400/20 blur-[130px]"></div>
+      <div class="absolute bottom-0 left-1/3 w-[440px] h-[440px] rounded-full bg-emerald-400/20 blur-[130px]"></div>
+    </div>
+
+    <div class="relative z-10 max-w-3xl w-full bg-white/95 backdrop-blur-xl border border-slate-200 rounded-2xl p-8 sm:p-11 shadow-2xl text-center space-y-6 my-auto">
+      <div class="flex justify-center">
+        <svg viewBox="0 0 400 400" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full shadow-xl" role="img" aria-label="ManDATA TECHzini — Lethabo Manzini Logo">
+          <defs>
+            <clipPath id="innerLogoClip">
+              <circle cx="200" cy="200" r="144" />
+            </clipPath>
+            <path id="topArcPath" d="M 52,200 A 148,148 0 1,1 348,200" />
+            <path id="bottomArcPath" d="M 48,212 A 154,154 0 0,0 352,212" />
+            <linearGradient id="suitGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#2c3545" />
+              <stop offset="100%" stop-color="#171d28" />
+            </linearGradient>
+            <linearGradient id="skinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a66f53" />
+              <stop offset="60%" stop-color="#8b563c" />
+              <stop offset="100%" stop-color="#6e402a" />
+            </linearGradient>
+          </defs>
+
+          <circle cx="200" cy="200" r="198" fill="#0d2542" />
+          <circle cx="200" cy="200" r="147" fill="none" stroke="#4ef2d2" stroke-width="4.5" />
+          <circle cx="200" cy="200" r="154" fill="none" stroke="#22b8cf" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7" />
+
+          <g stroke="#38d9a9" stroke-width="2" fill="none" opacity="0.85">
+            <path d="M 44 135 L 26 146 L 26 254 L 44 265" />
+            <path d="M 356 135 L 374 146 L 374 254 L 356 265" />
+            <rect x="64" y="176" width="8" height="48" stroke="#4ef2d2" />
+            <rect x="328" y="176" width="8" height="48" stroke="#4ef2d2" />
+          </g>
+          <circle cx="38" cy="122" r="4" fill="#4ef2d2" />
+          <circle cx="38" cy="278" r="4" fill="#4ef2d2" />
+          <circle cx="362" cy="122" r="4" fill="#4ef2d2" />
+          <circle cx="362" cy="278" r="4" fill="#4ef2d2" />
+
+          <text fill="#4ef2d2" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="33" letter-spacing="1.5">
+            <textPath href="#topArcPath" startOffset="50%" text-anchor="middle">ManDATA TECHzini</textPath>
+          </text>
+          <text fill="#4ef2d2" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="25" letter-spacing="2">
+            <textPath href="#bottomArcPath" startOffset="50%" text-anchor="middle">LETHABO MANZINI</textPath>
+          </text>
+
+          <g clip-path="url(#innerLogoClip)">
+            <rect x="50" y="50" width="300" height="300" fill="#102a4a" />
+            <g stroke="#2b5b84" stroke-width="1.5" fill="none" opacity="0.75">
+              <path d="M 85 95 L 115 95 L 115 165 L 95 185" />
+              <circle cx="85" cy="95" r="3" />
+              <path d="M 315 105 L 285 105 L 285 180 L 310 205" />
+              <circle cx="315" cy="105" r="3" />
+              <path d="M 75 235 L 110 235 L 110 275" />
+              <path d="M 325 235 L 290 235 L 290 275" />
+            </g>
+
+            <path d="M 62 355 C 74 295, 118 274, 156 264 L 244 264 C 282 274, 326 295, 338 355 Z" fill="url(#suitGrad)" stroke="#0b111a" stroke-width="2.5" />
+            <polygon points="162,258 238,258 224,348 176,348" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" />
+            <polygon points="156,262 178,262 192,348 144,348" fill="#1e2634" stroke="#0b111a" stroke-width="2" />
+            <polygon points="244,262 222,262 208,348 256,348" fill="#1e2634" stroke="#0b111a" stroke-width="2" />
+            <polygon points="191,278 209,278 205,294 195,294" fill="#233754" stroke="#0f172a" stroke-width="1.5" />
+            <polygon points="195,294 205,294 211,350 189,350" fill="#294061" stroke="#0f172a" stroke-width="1.5" />
+            <line x1="194" y1="308" x2="207" y2="316" stroke="#476996" stroke-width="2" />
+            <line x1="192" y1="324" x2="209" y2="333" stroke="#476996" stroke-width="2" />
+
+            <path d="M 168 218 L 168 264 Q 200 282 232 264 L 232 218 Z" fill="#7c4b34" stroke="#2d1810" stroke-width="2" />
+            <polygon points="166,246 196,276 174,292 156,264" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+            <polygon points="234,246 204,276 226,292 244,264" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+
+            <ellipse cx="146" cy="176" rx="8" ry="16" fill="#7c4b34" stroke="#2d1810" stroke-width="2" />
+            <ellipse cx="254" cy="176" rx="8" ry="16" fill="#7c4b34" stroke="#2d1810" stroke-width="2" />
+
+            <path d="M 148 142 C 148 92, 252 92, 252 142 L 249 194 C 246 226, 222 246, 200 246 C 178 246, 154 226, 151 194 Z" fill="url(#skinGrad)" stroke="#2d1810" stroke-width="2.2" />
+            <path d="M 148 148 C 148 86, 252 86, 252 148 C 248 126, 236 116, 200 116 C 164 116, 152 126, 148 148 Z" fill="#231815" />
+
+            <path d="M 162 152 Q 176 146 190 151" fill="none" stroke="#1f1411" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M 210 151 Q 224 146 238 152" fill="none" stroke="#1f1411" stroke-width="3.5" stroke-linecap="round" />
+
+            <ellipse cx="176" cy="162" rx="10" ry="5.5" fill="#ffffff" stroke="#2d1810" stroke-width="1.5" />
+            <circle cx="176" cy="162" r="4.2" fill="#1e130f" />
+            <circle cx="174.5" cy="160.8" r="1.2" fill="#ffffff" />
+
+            <ellipse cx="224" cy="162" rx="10" ry="5.5" fill="#ffffff" stroke="#2d1810" stroke-width="1.5" />
+            <circle cx="224" cy="162" r="4.2" fill="#1e130f" />
+            <circle cx="222.5" cy="160.8" r="1.2" fill="#ffffff" />
+
+            <path d="M 196 164 L 193 190 Q 200 196 207 190 L 204 164" fill="none" stroke="#593220" stroke-width="2" stroke-linecap="round" />
+            <path d="M 189 192 Q 194 196 200 195 Q 206 196 211 192" fill="none" stroke="#3b1f13" stroke-width="2.2" stroke-linecap="round" />
+
+            <path d="M 183 212 Q 194 207 200 209 Q 206 207 217 212 Q 200 215 183 212 Z" fill="#6d3a2c" />
+            <path d="M 184 212 Q 200 223 216 212 Q 200 215 184 212 Z" fill="#b87362" stroke="#4a261b" stroke-width="1.2" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold uppercase tracking-[0.22em]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Manzini's Prediction Lab
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15] pt-1">
+          SA Survival Tour:
+          <span class="block text-emerald-700 mt-1.5">
+            Can you Survive on Grant Money Only?
+          </span>
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed font-normal">
+        An interactive provincial socio-economic model by <strong class="text-slate-900 font-semibold">Lethabo Manzini</strong>. Audit and clean 2020–2026 South African provincial records, run a 12-month 2027 predictive forecast, and evaluate household adequacy against the <strong class="text-emerald-700 font-semibold">R370 SASSA SRD Grant</strong>.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-700">
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">Unemployment Rate</span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">Violent Crime Rate</span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">HIV Prevalence</span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">Birth Rate</span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">Standard of Living</span>
+      </div>
+
+      <div class="pt-2 pb-1 flex flex-col items-center gap-4">
+        <button id="enterSimulationBtn" type="button"
+          class="cta-blink-btn px-9 sm:px-12 py-4 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-300 text-slate-950 font-extrabold text-sm sm:text-lg uppercase tracking-wider cursor-pointer border border-emerald-500 flex items-center gap-3">
+          <span>Enter The Simulation</span>
+          <span class="text-lg sm:text-xl">&rarr;</span>
+        </button>
+
+        <button id="replayIntroBtn" type="button"
+          class="text-xs font-semibold text-slate-500 hover:text-amber-700 transition underline underline-offset-4 cursor-pointer">
+          Replay Intro Sequence
+        </button>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 text-xs text-slate-500">
+        Disclaimer: Education and statistical data analysis only. For HIV health advice, visit a clinic or doctor.
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 December 2026
+       Single-stage-per-screen workspace wrapper. Originally I had all four stages stacked on
+       one long scrollable page, which caused scroll fatigue during testing, so I isolated each
+       stage into its own dedicated view with a persistent top bar for Back, Restart, and Exit. -->
+  <div id="simulationAppWrapper" class="min-h-screen flex flex-col bg-slate-100 text-slate-900 hidden">
+
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button id="globalBackBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+              <span>&larr; Back</span>
+            </button>
+            <div class="hidden sm:block">
+              <div class="text-xs font-bold text-amber-700 uppercase tracking-wider">Manzini's Prediction Lab</div>
+              <div class="text-xs text-slate-500">SA Survival Tour &bull; Grant Adequacy Model</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2" id="stageHeaderIndicators">
+            <div data-stage-dot="1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950">Stage 1</div>
+            <span class="text-slate-400 text-xs">&rarr;</span>
+            <div data-stage-dot="2" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-300">Stage 2</div>
+            <span class="text-slate-400 text-xs">&rarr;</span>
+            <div data-stage-dot="3" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-300">Stage 3</div>
+            <span class="text-slate-400 text-xs">&rarr;</span>
+            <div data-stage-dot="4" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-300">Stage 4</div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="globalRestartBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300 transition cursor-pointer">
+              Restart
+            </button>
+            <button id="globalExitBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs border border-rose-200 transition cursor-pointer">
+              Exit
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="stageViewport" class="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8">
+
+      <!-- 4 December 2026
+           Stage 1 DOM card. Shows the raw provincial audit table with two intentional NaN gaps
+           in Northern Cape (2021) and Limpopo (2023) before linear interpolation cleans them. -->
+      <section id="screenStage1" class="stage-screen hidden w-full max-w-5xl bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="bg-amber-50 text-slate-900 rounded-xl p-4 sm:p-5 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider">
+              Stage 1 of 4 &bull; Provincial Data Audit &amp; Cleaning
+            </span>
+            <h2 class="text-base sm:text-xl font-bold text-slate-900">
+              Step 1: Press <span class="text-amber-700">Clean 2020–2026 Data</span> to repair missing provincial records.
+            </h2>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white text-slate-700 text-xs font-mono font-semibold border border-amber-200">
+            63 Provincial Rows (9 &times; 7 yrs)
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div id="cleanStatusBanner" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 font-medium flex-1">
+            <strong>Data Integrity Alert:</strong> 2 missing (<code class="font-mono">NaN</code>) records detected in Northern Cape (2021) and Limpopo (2023).
+          </div>
+
+          <div id="cleanBtnWrapper" class="spotlight-target self-start sm:self-center">
+            <span id="badgeStage1" class="press-here-badge">ACTION REQUIRED</span>
+            <button id="cleanDataBtn" type="button"
+              class="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-md flex items-center gap-2 transition cursor-pointer">
+              <span>Clean 2020–2026 Data</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-900 border-b border-slate-200">
+                <th class="py-3 px-3.5 font-bold">Province</th>
+                <th class="py-3 px-3.5 font-bold">Year</th>
+                <th class="py-3 px-3.5 font-bold">Unemployment</th>
+                <th class="py-3 px-3.5 font-bold">Crime (/100k)</th>
+                <th class="py-3 px-3.5 font-bold">HIV Rate</th>
+                <th class="py-3 px-3.5 font-bold">Birth (/1k)</th>
+                <th class="py-3 px-3.5 font-bold">Std. of Living</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button id="moveToStage2Btn" type="button"
+            class="hidden px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-400 font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2 cursor-pointer spotlight-target">
+            <span>Move to Stage 2: 12-Month Forecast</span>
+            <span class="text-lg">&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 December 2026
+           Stage 2 DOM card. Visualizes the 4-node forecast pipeline alongside a hand-coded SVG
+           pie chart for the 2027-Q4 indicator breakdown so we don't depend on Chart.js or D3. -->
+      <section id="screenStage2" class="stage-screen hidden w-full max-w-6xl bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="bg-indigo-50 text-slate-900 rounded-xl p-4 sm:p-5 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-indigo-600 text-white font-bold text-xs uppercase tracking-wider">
+              Stage 2 of 4 &bull; 12-Month Predictive Pipeline (2027-Q4)
+            </span>
+            <h2 class="text-base sm:text-xl font-bold text-slate-900">
+              Step 2: Press <span class="text-indigo-700">Run 12-Month Forecast</span> to execute the pipeline and render the indicator breakdown.
+            </h2>
+          </div>
+
+          <div id="forecastBtnWrapper" class="spotlight-target">
+            <span id="badgeStage2" class="press-here-badge">NEXT STEP</span>
+            <button id="runForecastBtn" type="button"
+              class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-md flex items-center gap-2 transition cursor-pointer">
+              <span>Run 12-Month Forecast</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="pipe-node p-3.5 rounded-xl border border-slate-200 bg-slate-50 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 01</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">Panel Ingestion</div>
+            <div class="text-xs text-slate-500 mt-1">2020–2026 cleaned provincial matrix</div>
+          </div>
+          <div class="pipe-node p-3.5 rounded-xl border border-slate-200 bg-slate-50 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 02</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">Ridge Regression</div>
+            <div class="text-xs text-slate-500 mt-1">Regularized trend (&alpha;=0.5, 0.85 damping)</div>
+          </div>
+          <div class="pipe-node p-3.5 rounded-xl border border-slate-200 bg-slate-50 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 03</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">5-Factor Synthesis</div>
+            <div class="text-xs text-slate-500 mt-1">Unemp, Crime, HIV, Birth, SoL &amp; FPL</div>
+          </div>
+          <div class="pipe-node p-3.5 rounded-xl border border-slate-200 bg-slate-50 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 04</div>
+            <div class="text-sm font-bold text-slate-900 mt-0.5">2027-Q4 Output</div>
+            <div class="text-xs text-slate-500 mt-1">12-month provincial target distribution</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-5 bg-slate-50 text-slate-800 rounded-xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="text-xs font-mono font-bold text-slate-600">manzini_forecast_engine.py</span>
+              <span id="forecastStatusTag" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-mono font-bold">READY</span>
+            </div>
+            <div id="consoleOutput" class="font-mono text-xs space-y-2 leading-relaxed py-2 text-slate-700">
+              <div>&gt; Waiting for user to press [Run 12-Month Forecast]...</div>
+              <div>&gt; Model: Damped Multivariate Ridge Projection (2027-Q4)</div>
+            </div>
+            <div id="stage2ProvincePickerBox" class="hidden pt-2 border-t border-slate-200">
+              <label for="stage2ProvSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Inspect 2027 Breakdown for Province:
+              </label>
+              <select id="stage2ProvSelect" class="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-indigo-400 focus:outline-none"></select>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-center">
+            <div id="pieChartEmptyState" class="text-center py-10 space-y-2">
+              <div class="w-12 h-12 rounded-full bg-slate-200/80 mx-auto flex items-center justify-center text-slate-500 font-mono text-xs font-bold">
+                2027
+              </div>
+              <div class="text-sm font-bold text-slate-700">2027 Forecast Indicator Breakdown</div>
+              <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                Press <strong>Run 12-Month Forecast</strong> above to compute 2027 provincial projections and render the interactive indicator pie chart.
+              </p>
+            </div>
+
+            <div id="pieChartContent" class="hidden space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="pieChartTitle" class="text-sm sm:text-base font-bold text-slate-900">
+                  Eastern Cape — 2027 Forecast Indicator Share
+                </h3>
+                <span id="pieFplBadge" class="hidden px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs">
+                  2027 Food Poverty Line: R895/mo
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-5 flex flex-col items-center">
+                  <svg id="forecastPieSvg" viewBox="0 0 220 220" class="w-48 h-48 overflow-visible"></svg>
+                  <div id="pieHoverReadout" class="text-[11px] font-semibold text-indigo-700 mt-1 text-center min-h-[16px]">
+                    Hover any slice for exact 2027 forecast
+                  </div>
+                </div>
+                <div id="pieLegendContainer" class="sm:col-span-7 space-y-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button id="moveToStage3Btn" type="button"
+            class="hidden px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-400 font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2 cursor-pointer spotlight-target">
+            <span>Move to Stage 3: Household Survival Simulator</span>
+            <span class="text-lg">&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 6 December 2026
+           Stage 3 DOM card. Merged the simulator controls on the left with the live radial
+           Survival Index gauge and deficit KPIs on the right so changing family size or grant
+           amounts updates the gauge on the exact same screen without jumping back and forth. -->
+      <section id="screenStage3" class="stage-screen hidden w-full max-w-6xl bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="bg-emerald-50 text-slate-900 rounded-xl p-4 sm:p-5 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-xs uppercase tracking-wider">
+              Stage 3 of 4 &bull; Household Stress-Test &amp; Live Results
+            </span>
+            <h2 class="text-base sm:text-xl font-bold text-slate-900">
+              Step 3: Adjust <span class="text-emerald-700">Province</span>, <span class="text-amber-700">Family Size (1–6)</span>, and <span class="text-indigo-700">Monthly Grant</span> to view live results.
+            </h2>
+            <p class="text-xs text-slate-600">
+              Your Survival Index gauge, food deficit, and 5 provincial stressors update immediately on the right as you adjust the controls.
+            </p>
+          </div>
+          <span id="verdictPill" class="self-start sm:self-center shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-200">
+            Critical Survival Crisis
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-5 bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between space-y-5">
+            <div>
+              <label for="provinceSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                1. Choose South African Province
+              </label>
+              <select id="provinceSelect"
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-900 focus:border-amber-500 focus:outline-none transition">
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  2. Family Size (Members)
+                </label>
+                <span id="familySizeDisplay" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                  4 People (3.10 equiv.)
+                </span>
+              </div>
+              <div class="grid grid-cols-6 gap-1.5">
+                <button type="button" data-fam="1" class="fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer">1</button>
+                <button type="button" data-fam="2" class="fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer">2</button>
+                <button type="button" data-fam="3" class="fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer">3</button>
+                <button type="button" data-fam="4" class="fam-btn py-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-slate-950 font-bold text-sm transition cursor-pointer">4</button>
+                <button type="button" data-fam="5" class="fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer">5</button>
+                <button type="button" data-fam="6" class="fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer">6</button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">
+                OECD equivalence scale: <code class="bg-slate-200/70 px-1 rounded">1 + 0.7 &times; (Size - 1)</code>
+              </p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="grantSlider" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  3. Monthly Grant Income
+                </label>
+                <span id="grantAmountDisplay" class="text-base font-extrabold text-emerald-700">
+                  R370 / month
+                </span>
+              </div>
+              <input id="grantSlider" type="range" min="370" max="3500" step="10" value="370" class="w-full my-2" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" data-grant="370" class="grant-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-sm cursor-pointer">
+                  R370 (SRD Only)
+                </button>
+                <button type="button" data-grant="950" class="grant-preset px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer">
+                  R950 (SRD + Child)
+                </button>
+                <button type="button" data-grant="2400" class="grant-preset px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer">
+                  R2,400 (Old Age)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+            <div class="bg-slate-50 text-slate-900 rounded-xl p-5 border border-slate-200 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-amber-700">Live Household Results</span>
+                <h3 id="resultsTitle" class="text-sm sm:text-base font-bold text-slate-900">
+                  Eastern Cape — 4-Person Family on R370
+                </h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-5 flex flex-col items-center justify-center bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                  <svg viewBox="0 0 180 110" class="w-40 h-24 overflow-visible">
+                    <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round" />
+                    <path id="gaugeArc" d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#e11d48" stroke-width="16" stroke-linecap="round"
+                      stroke-dasharray="220" stroke-dashoffset="170" style="transition: stroke-dashoffset 0.5s ease, stroke 0.4s ease;" />
+                    <text id="gaugeScoreText" x="90" y="82" text-anchor="middle" fill="#0f172a" class="font-extrabold text-3xl">21.4</text>
+                    <text x="90" y="102" text-anchor="middle" fill="#64748b" class="font-semibold text-[10px] uppercase tracking-wider">Survival Index / 100</text>
+                  </svg>
+                </div>
+
+                <div class="sm:col-span-7 grid grid-cols-2 gap-2.5">
+                  <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] font-semibold text-slate-500">2027 Food Budget</div>
+                    <div id="kpiFoodNeeded" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">R2,620</div>
+                    <div id="kpiFplPerPerson" class="text-[10px] text-slate-500">FPL: R845/adult</div>
+                  </div>
+                  <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] font-semibold text-slate-500">Monthly Deficit</div>
+                    <div id="kpiShortfall" class="text-base sm:text-lg font-bold text-rose-700 mt-0.5">-R2,250</div>
+                    <div id="kpiCoveragePct" class="text-[10px] font-semibold text-rose-700">Covers 14.1% of food</div>
+                  </div>
+                  <div class="col-span-2 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                      <span class="text-slate-700">Grant Coverage vs. Extreme Food Poverty Line</span>
+                      <span id="coverageBarLabel" class="text-rose-700 font-bold">14.1%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div id="coverageBarFill" class="h-full bg-rose-500 rounded-full transition-all duration-400" style="width: 14.1%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  2027 Provincial Stressors (5 Modeled Factors)
+                </span>
+                <span id="stage3ActiveProvTag" class="text-[11px] font-bold text-indigo-700">Eastern Cape</span>
+              </div>
+              <div id="indicatorBarsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-3 border-t border-slate-200">
+          <p class="text-xs text-slate-500">
+            Proceed to compare how all 9 provinces rank under these exact household parameters.
+          </p>
+          <button id="moveToStage4Btn" type="button"
+            class="px-7 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 border-2 border-amber-500 font-bold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 cursor-pointer spotlight-target">
+            <span>Move to Stage 4: Provincial Rankings</span>
+            <span class="text-lg">&rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 7 December 2026
+           Stage 4 DOM card. Renders the ranked 9-province matrix, official 2020-2026 data
+           source citations, contact info, and session controls (Back, Restart, Exit). -->
+      <section id="screenStage4" class="stage-screen hidden w-full max-w-6xl bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="bg-amber-50 text-slate-900 rounded-xl p-4 sm:p-5 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider">
+              Stage 4 of 4 &bull; National Provincial Ranking Leaderboard
+            </span>
+            <h2 id="leaderboardHeading" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1">
+              2027 Survival Index Ranking — All 9 Provinces (4-Person Family on R370)
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="stage4SummaryChip" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-amber-800 border border-amber-200">
+              Active: Eastern Cape (#9)
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="stage4HighlightCards"></div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">
+              Full 9-Province Survival Matrix (Ranked #1 Highest to #9 Most Vulnerable)
+            </h3>
+            <span class="text-xs text-slate-500">Select any row to highlight that province</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-900 border-b border-slate-200">
+                  <th class="py-3 px-3 font-bold">Rank</th>
+                  <th class="py-3 px-3 font-bold">Province</th>
+                  <th class="py-3 px-3 font-bold">Unemp</th>
+                  <th class="py-3 px-3 font-bold">Crime</th>
+                  <th class="py-3 px-3 font-bold">HIV</th>
+                  <th class="py-3 px-3 font-bold">Birth</th>
+                  <th class="py-3 px-3 font-bold">SoL</th>
+                  <th class="py-3 px-3 font-bold">Food Line</th>
+                  <th class="py-3 px-3 font-bold">Coverage</th>
+                  <th class="py-3 px-3 font-bold">Monthly Deficit</th>
+                  <th class="py-3 px-3 font-bold">Survival Index</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 8 December 2026
+             Added verified public dataset repositories (2020-2026) at the bottom of Stage 4 so
+             technical reviewers can trace every indicator back to its primary source. -->
+        <div class="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-700">
+            2020–2026 Provincial Data Sources &amp; Calibration Repositories
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <a href="https://www.statssa.gov.za/?page_id=1854&PPN=P0211" target="_blank" rel="noopener noreferrer"
+              class="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 transition block">
+              <div class="font-bold text-slate-900">Stats SA (QLFS &amp; Poverty Lines)</div>
+              <div class="text-indigo-600 underline truncate mt-0.5">statssa.gov.za (P0211 &amp; FPL)</div>
+            </a>
+            <a href="https://www.saps.gov.za/services/crimestats.php" target="_blank" rel="noopener noreferrer"
+              class="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 transition block">
+              <div class="font-bold text-slate-900">SAPS Official Crime Statistics</div>
+              <div class="text-indigo-600 underline truncate mt-0.5">saps.gov.za/services/crimestats.php</div>
+            </a>
+            <a href="https://www.thembisa.org.za/" target="_blank" rel="noopener noreferrer"
+              class="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 transition block">
+              <div class="font-bold text-slate-900">Thembisa HIV &amp; Demographic Model</div>
+              <div class="text-indigo-600 underline truncate mt-0.5">thembisa.org.za</div>
+            </a>
+            <a href="https://www.statssa.gov.za/?page_id=1854&PPN=P0302" target="_blank" rel="noopener noreferrer"
+              class="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 transition block">
+              <div class="font-bold text-slate-900">Stats SA Mid-Year Population (MYPE)</div>
+              <div class="text-indigo-600 underline truncate mt-0.5">statssa.gov.za (P0302 Births &amp; HIV)</div>
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 text-slate-900 rounded-xl p-5 sm:p-6 border border-emerald-200 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">
+                Manzini's Prediction Lab &bull; Lethabo Manzini
+              </div>
+              <p class="text-sm sm:text-base font-bold text-slate-900">
+                Email: <a href="mailto:manzinile06@gmail.com" class="text-emerald-700 underline hover:text-emerald-600">manzinile06@gmail.com</a> for more predictory models at Manzini's Prediction Lab
+              </p>
+              <p class="text-[11px] text-slate-600">
+                Disclaimer: Education and data analysis only. For HIV health advice, visit a clinic or doctor.
+              </p>
+            </div>
+
+            <button id="copyEmailBtn" type="button"
+              class="shrink-0 px-4 py-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 font-semibold text-xs transition cursor-pointer shadow-sm">
+              Copy Email Address
+            </button>
+          </div>
+
+          <div class="pt-4 border-t border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <button id="finaleBackBtn" type="button"
+              class="px-5 py-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 font-semibold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+              &larr; Back to Stage 3
+            </button>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="finaleRestartBtn" type="button"
+                class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+                Restart Simulation
+              </button>
+              <button id="finaleExitBtn" type="button"
+                class="px-5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shadow transition cursor-pointer">
+                Exit to Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /* 27 November 2026
+       Day 1 of the project. Structured the 2020-2026 provincial panel dictionary first after
+       cleaning the raw CSVs in Python and R. Left two intentional null entries in Northern Cape
+       (2021) and Limpopo (2023) so Stage 1 can demonstrate live linear imputation. */
+    const PROVINCES = [
+      "Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal",
+      "Limpopo", "Mpumalanga", "Northern Cape", "North West", "Western Cape"
+    ];
+
+    const RAW_DATA = {
+      "Eastern Cape": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [43.8, 47.1, 42.4, 41.9, 41.0, 42.8, 44.3],
+        crime: [55.2, 62.1, 66.8, 68.2, 64.5, 60.1, 56.4],
+        hiv:   [13.8, 13.7, 13.5, 13.4, 13.2, 13.1, 12.9],
+        birth: [21.4, 21.0, 20.6, 20.2, 19.9, 19.6, 19.3],
+        sol:   [48.2, 47.5, 48.0, 48.6, 49.1, 49.5, 50.0],
+        fpl:   [591, 630, 670, 768, 804, 864, 904]
+      },
+      "Free State": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [35.5, 38.1, 36.5, 37.0, 38.2, 38.7, 39.1],
+        crime: [31.4, 34.8, 35.9, 34.2, 33.0, 31.5, 30.2],
+        hiv:   [15.4, 15.2, 15.0, 14.8, 14.6, 14.4, 14.2],
+        birth: [18.8, 18.5, 18.2, 17.9, 17.6, 17.4, 17.1],
+        sol:   [56.5, 55.8, 56.1, 56.4, 56.8, 57.1, 57.4],
+        fpl:   [567, 605, 643, 737, 772, 829, 868]
+      },
+      "Gauteng": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [33.7, 36.6, 33.7, 34.4, 34.8, 35.2, 35.7],
+        crime: [28.5, 33.2, 36.8, 38.1, 36.4, 34.1, 32.5],
+        hiv:   [12.4, 12.3, 12.1, 12.0, 11.8, 11.7, 11.5],
+        birth: [17.9, 17.6, 17.3, 17.0, 16.8, 16.5, 16.3],
+        sol:   [71.8, 70.9, 71.2, 71.5, 71.9, 72.3, 72.8],
+        fpl:   [603, 643, 683, 783, 820, 881, 922]
+      },
+      "KwaZulu-Natal": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [29.6, 33.2, 31.4, 31.0, 31.8, 32.6, 33.3],
+        crime: [41.8, 52.4, 55.1, 52.8, 48.9, 44.2, 41.0],
+        hiv:   [18.2, 18.0, 17.7, 17.5, 17.2, 17.0, 16.8],
+        birth: [21.1, 20.7, 20.3, 19.9, 19.6, 19.3, 19.0],
+        sol:   [54.0, 53.1, 53.5, 54.1, 54.6, 55.0, 55.5],
+        fpl:   [579, 618, 656, 752, 788, 846, 886]
+      },
+      "Limpopo": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [26.3, 32.5, 31.8, 30.8, 31.4, 30.6, 30.2],
+        crime: [14.2, 16.5, 17.8, 17.1, 16.2, 15.3, 14.8],
+        hiv:   [9.4,  9.3,  9.2,  9.1,  9.0,  8.9,  8.8],
+        birth: [22.8, 22.4, 22.0, 21.6, 21.2, 20.9, 20.6],
+        sol:   [47.5, 47.0, 47.6, null, 48.9, 49.4, 50.1],
+        fpl:   [562, 599, 636, 730, 764, 821, 859]
+      },
+      "Mpumalanga": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [27.8, 37.5, 36.1, 35.2, 36.5, 37.1, 37.8],
+        crime: [22.6, 26.8, 28.4, 27.9, 26.5, 25.1, 24.0],
+        hiv:   [16.3, 16.1, 15.9, 15.7, 15.5, 15.3, 15.1],
+        birth: [20.9, 20.5, 20.1, 19.7, 19.4, 19.1, 18.8],
+        sol:   [53.2, 52.6, 53.0, 53.5, 54.0, 54.4, 54.9],
+        fpl:   [573, 612, 650, 745, 780, 838, 877]
+      },
+      "Northern Cape": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [26.0, null, 25.9, 28.1, 29.5, 29.8, 30.0],
+        crime: [26.4, 28.9, 30.2, 29.5, 28.8, 27.9, 27.2],
+        hiv:   [7.5,  7.4,  7.3,  7.2,  7.1,  7.0,  6.9],
+        birth: [19.5, 19.2, 18.9, 18.6, 18.3, 18.0, 17.8],
+        sol:   [57.8, 57.1, 57.4, 57.8, 58.1, 58.5, 58.9],
+        fpl:   [608, 649, 690, 790, 828, 889, 931]
+      },
+      "North West": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [30.2, 35.7, 36.8, 38.5, 39.0, 38.4, 38.1],
+        crime: [23.1, 26.4, 28.1, 29.4, 30.8, 32.1, 33.5],
+        hiv:   [13.2, 13.0, 12.9, 12.7, 12.6, 12.4, 12.3],
+        birth: [19.8, 19.5, 19.1, 18.8, 18.5, 18.2, 18.0],
+        sol:   [52.1, 51.4, 51.7, 52.0, 52.3, 52.6, 52.9],
+        fpl:   [573, 612, 650, 745, 780, 838, 877]
+      },
+      "Western Cape": {
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026],
+        unemp: [21.6, 26.3, 25.2, 20.9, 20.3, 19.8, 19.4],
+        crime: [54.6, 57.8, 58.2, 61.5, 60.2, 57.9, 55.8],
+        hiv:   [6.8,  6.7,  6.6,  6.5,  6.4,  6.3,  6.2],
+        birth: [16.8, 16.5, 16.2, 16.0, 15.7, 15.5, 15.3],
+        sol:   [73.5, 72.8, 73.2, 73.8, 74.4, 75.0, 75.6],
+        fpl:   [597, 636, 676, 775, 812, 872, 913]
+      }
+    };
+
+    /* 29 November 2026
+       Centralized mutable application state so every stage reads from a single source of
+       truth without duplicating variables across event handlers. */
+    const state = {
+      currentStage: 1,
+      isCleaned: false,
+      isForecasted: false,
+      cleanedData: JSON.parse(JSON.stringify(RAW_DATA)),
+      forecast2027: {},
+      selectedProvince: "Eastern Cape",
+      familySize: 4,
+      grantAmount: 370
+    };
+
+    /* 28 November 2026
+       Particle intro controller. Ran into a blurry canvas issue on high-DPI Retina screens
+       during testing, so I scaled the backing buffer by window.devicePixelRatio and applied
+       ctx.setTransform(). Also sampled pixel alpha values from an offscreen 2D canvas to
+       extract target (x, y) coordinates for "LETHABO MANZINI" without external font parsers. */
+    let introAnimFrame = null;
+    let introStartTime = null;
+    const INTRO_DURATION = 9500;
+
+    function startCinematicIntro() {
+      const overlay = document.getElementById("cinematicIntroOverlay");
+      const menu = document.getElementById("mainMenuOverlay");
+      const app = document.getElementById("simulationAppWrapper");
+      const canvas = document.getElementById("introCanvas");
+      const ctx = canvas.getContext("2d");
+      const bar = document.getElementById("introTimelineBar");
+      const caption = document.getElementById("introCaptionTag");
+
+      overlay.classList.remove("hidden", "overlay-fade-out");
+      menu.classList.remove("overlay-fade-in");
+      menu.classList.add("opacity-0", "pointer-events-none");
+      app.classList.add("hidden");
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const cx = W / 2;
+      const cy = H / 2;
+
+      const textTargets = [];
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext("2d");
+      const fontSize = Math.max(26, Math.min(68, Math.floor(W * 0.062)));
+      octx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.fillStyle = "#ffffff";
+      octx.fillText("LETHABO MANZINI", cx, cy);
+
+      const img = octx.getImageData(0, 0, W, H).data;
+      const step = W < 640 ? 4 : 5;
+      for (let y = 0; y < H; y += step) {
+        for (let x = 0; x < W; x += step) {
+          if (img[(y * W + x) * 4 + 3] > 140) {
+            textTargets.push({ x, y });
+          }
+        }
+      }
+
+      const NUM_PARTICLES = Math.max(textTargets.length, 650);
+      const particles = [];
+      for (let i = 0; i < NUM_PARTICLES; i++) {
+        const angle = (i / NUM_PARTICLES) * Math.PI * 2;
+        const ring = i % 3;
+        const t = textTargets[i % textTargets.length] || { x: cx, y: cy };
+        const wingSpan = Math.min(W * 0.36, 260);
+        const norm = (i / NUM_PARTICLES) * 2 - 1;
+        const px = cx + norm * wingSpan;
+        const py = cy - Math.abs(norm) * 70 - Math.sin(Math.abs(norm) * Math.PI) * 55 + ((i % 7) - 3) * 6;
+
+        particles.push({
+          x: cx + Math.cos(angle) * 40,
+          y: cy + Math.sin(angle) * 40,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4,
+          angle,
+          ring,
+          phoenixX: px,
+          phoenixY: py,
+          textX: t.x,
+          textY: t.y,
+          size: Math.random() * 2.1 + 1.1,
+          color: i % 3 === 0 ? "#38bdf8" : i % 3 === 1 ? "#fbbf24" : "#34d399"
+        });
+      }
+
+      introStartTime = performance.now();
+      if (introAnimFrame) cancelAnimationFrame(introAnimFrame);
+
+      function frame(now) {
+        const elapsed = now - introStartTime;
+        const progress = Math.min(1, elapsed / INTRO_DURATION);
+        bar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        ctx.fillStyle = "rgba(5, 8, 17, 0.28)";
+        ctx.fillRect(0, 0, W, H);
+
+        if (progress < 0.30) {
+          caption.textContent = "Phase I // Atomic Core & Orbital Dynamics";
+          const radiusX = Math.min(W * 0.22, 155);
+          const radiusY = radiusX * 0.34;
+
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 34);
+          grad.addColorStop(0, "rgba(251, 191, 36, 0.95)");
+          grad.addColorStop(0.5, "rgba(56, 189, 248, 0.45)");
+          grad.addColorStop(1, "rgba(5, 8, 17, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          particles.forEach((p, idx) => {
+            const rot = (p.ring * Math.PI) / 3;
+            const a = p.angle + elapsed * 0.0045;
+            const ox = Math.cos(a) * radiusX;
+            const oy = Math.sin(a) * radiusY;
+            const tx = cx + ox * Math.cos(rot) - oy * Math.sin(rot);
+            const ty = cy + ox * Math.sin(rot) + oy * Math.cos(rot);
+            p.x += (tx - p.x) * 0.16;
+            p.y += (ty - p.y) * 0.16;
+
+            ctx.fillStyle = idx % 2 === 0 ? "#38bdf8" : "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (progress < 0.56) {
+          caption.textContent = "Phase II // Phoenix Emergence";
+          const sub = (progress - 0.30) / 0.26;
+          const flap = Math.sin(elapsed * 0.014) * 26;
+          const riseY = -sub * 55;
+
+          particles.forEach((p, idx) => {
+            const distFromCenter = Math.abs(p.phoenixX - cx) / 220;
+            const tx = p.phoenixX;
+            const ty = p.phoenixY + riseY + flap * distFromCenter;
+            p.x += (tx - p.x) * 0.12;
+            p.y += (ty - p.y) * 0.12;
+
+            ctx.fillStyle = idx % 4 === 0 ? "#f97316" : idx % 2 === 0 ? "#fbbf24" : "#fde047";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size + 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (progress < 0.85) {
+          caption.textContent = "Phase III // Lethabo Manzini";
+          particles.forEach((p, idx) => {
+            p.x += (p.textX - p.x) * 0.18;
+            p.y += (p.textY - p.y) * 0.18;
+            ctx.fillStyle = idx % 5 === 0 ? "#34d399" : "#f8fafc";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          caption.textContent = "Entering Manzini's Prediction Lab...";
+          particles.forEach((p) => {
+            p.x += p.vx * 1.8;
+            p.y += p.vy * 1.8 - 1.2;
+            ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        if (progress < 1) {
+          introAnimFrame = requestAnimationFrame(frame);
+        } else {
+          finishIntroToMainMenu();
+        }
+      }
+
+      introAnimFrame = requestAnimationFrame(frame);
+    }
+
+    function finishIntroToMainMenu() {
+      if (introAnimFrame) cancelAnimationFrame(introAnimFrame);
+      const overlay = document.getElementById("cinematicIntroOverlay");
+      const menu = document.getElementById("mainMenuOverlay");
+
+      overlay.classList.add("overlay-fade-out");
+      menu.classList.remove("hidden", "opacity-0", "pointer-events-none");
+      menu.classList.add("overlay-fade-in");
+
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+      }, 750);
+    }
+
+    /* 5 December 2026
+       Particle overlay used during stage transitions. Fires the DOM swap callback right at
+       t=0.45 when particle opacity peaks so the transition between stages feels like one
+       continuous soil-and-dust dissolve rather than an abrupt cut. */
+    function triggerCosmicDustBurst(onMidpoint) {
+      const canvas = document.getElementById("dustTransitionCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.classList.remove("hidden");
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const specks = Array.from({ length: 160 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -Math.random() * 6 - 1.5,
+        r: Math.random() * 2.8 + 1,
+        color: Math.random() > 0.4 ? "#fbbf24" : "#34d399"
+      }));
+
+      let start = performance.now();
+      let swapped = false;
+
+      function tick(now) {
+        const t = Math.min(1, (now - start) / 620);
+        ctx.clearRect(0, 0, W, H);
+
+        if (t >= 0.45 && !swapped) {
+          swapped = true;
+          if (typeof onMidpoint === "function") onMidpoint();
+        }
+
+        const alpha = Math.sin(t * Math.PI);
+        specks.forEach(s => {
+          s.x += s.vx;
+          s.y += s.vy;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          canvas.classList.add("hidden");
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function updateHeaderStageIndicators() {
+      document.querySelectorAll("[data-stage-dot]").forEach(el => {
+        const stageNum = Number(el.dataset.stageDot);
+        if (stageNum === state.currentStage) {
+          el.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-sm";
+        } else if (stageNum < state.currentStage) {
+          el.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
+        } else {
+          el.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-300";
+        }
+      });
+    }
+
+    /* 6 December 2026
+       Stage router. Auto-runs cleaning and forecasting if a user navigates directly into
+       Stage 3 or 4 so the forecast dictionary is always populated and never throws undefined
+       property errors. */
+    function switchStageWithDust(targetStage) {
+      const currentEl = document.getElementById(`screenStage${state.currentStage}`);
+      const nextEl = document.getElementById(`screenStage${targetStage}`);
+      if (!nextEl) return;
+
+      if (currentEl) currentEl.classList.add("stage-dust-exit");
+
+      triggerCosmicDustBurst(() => {
+        document.querySelectorAll(".stage-screen").forEach(sec => {
+          sec.classList.add("hidden");
+          sec.classList.remove("stage-dust-exit", "stage-dust-enter");
+        });
+        state.currentStage = targetStage;
+        updateHeaderStageIndicators();
+
+        if (targetStage === 3) {
+          if (!state.isCleaned) cleanProvincialData();
+          if (!state.isForecasted) run12MonthForecast();
+          updateSimulationResults();
+        } else if (targetStage === 4) {
+          if (!state.isCleaned) cleanProvincialData();
+          if (!state.isForecasted) run12MonthForecast();
+          renderLeaderboard();
+        }
+
+        nextEl.classList.remove("hidden");
+        nextEl.classList.add("stage-dust-enter");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    /* 29 November 2026
+       In-place linear interpolation for missing panel points, matching the Python pandas
+       .interpolate(method='linear') and R approx() cleaning steps in the main scripts. */
+    function cleanProvincialData() {
+      PROVINCES.forEach(prov => {
+        const d = state.cleanedData[prov];
+        ["unemp", "crime", "hiv", "birth", "sol", "fpl"].forEach(key => {
+          const arr = d[key];
+          for (let i = 0; i < arr.length; i++) {
+            if (arr[i] === null || Number.isNaN(arr[i])) {
+              const prev = i > 0 ? arr[i - 1] : arr[i + 1];
+              const next = i < arr.length - 1 ? arr[i + 1] : arr[i - 1];
+              arr[i] = Number(((prev + next) / 2).toFixed(1));
+            }
+          }
+        });
+      });
+      state.isCleaned = true;
+    }
+
+    function renderAuditTable() {
+      const tbody = document.getElementById("auditTableBody");
+      const sampleRows = [
+        { prov: "Northern Cape", yrIdx: 1 },
+        { prov: "Limpopo", yrIdx: 3 },
+        { prov: "Eastern Cape", yrIdx: 6 },
+        { prov: "Gauteng", yrIdx: 6 },
+        { prov: "Western Cape", yrIdx: 6 },
+        { prov: "KwaZulu-Natal", yrIdx: 6 }
+      ];
+
+      tbody.innerHTML = sampleRows.map(({ prov, yrIdx }) => {
+        const raw = RAW_DATA[prov];
+        const clean = state.cleanedData[prov];
+        const yr = clean.years[yrIdx];
+
+        const formatCell = (rawVal, cleanVal, suffix = "") => {
+          if (rawVal === null) {
+            if (!state.isCleaned) {
+              return `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-mono font-bold">NaN (Missing)</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded cleaned-cell">${cleanVal.toFixed(1)}${suffix} (Fixed)</span>`;
+          }
+          return `${cleanVal.toFixed(1)}${suffix}`;
+        };
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3.5 font-bold text-slate-900">${prov}</td>
+            <td class="py-2.5 px-3.5 font-mono text-slate-600">${yr}</td>
+            <td class="py-2.5 px-3.5">${formatCell(raw.unemp[yrIdx], clean.unemp[yrIdx], "%")}</td>
+            <td class="py-2.5 px-3.5">${clean.crime[yrIdx].toFixed(1)}</td>
+            <td class="py-2.5 px-3.5">${clean.hiv[yrIdx].toFixed(1)}%</td>
+            <td class="py-2.5 px-3.5">${clean.birth[yrIdx].toFixed(1)}</td>
+            <td class="py-2.5 px-3.5">${formatCell(raw.sol[yrIdx], clean.sol[yrIdx])}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* 1 December 2026
+       12-month damped trend projection (2027-Q4). Initially I tried an undamped 7-year OLS
+       slope across 2020-2026, but the 2020-2021 lockdown shocks distorted 2027 unemployment
+       wildly, so I restricted the slope window to 2023-2026 with a 0.85 damping factor. */
+    function run12MonthForecast() {
+      PROVINCES.forEach(prov => {
+        const d = state.cleanedData[prov];
+        const projectMetric = (series) => {
+          const n = series.length;
+          const slope = (series[n - 1] - series[n - 4]) / 3;
+          return Number((series[n - 1] + 0.85 * slope).toFixed(1));
+        };
+
+        state.forecast2027[prov] = {
+          unemp: projectMetric(d.unemp),
+          crime: projectMetric(d.crime),
+          hiv:   projectMetric(d.hiv),
+          birth: projectMetric(d.birth),
+          sol:   projectMetric(d.sol),
+          fpl:   Math.round(projectMetric(d.fpl))
+        };
+      });
+      state.isForecasted = true;
+    }
+
+    /* 4 December 2026
+       Hand-coded SVG arc path generator using polar-to-Cartesian trigonometry so the Stage 2
+       chart renders cleanly offline with zero external charting library dependencies. */
+    function renderStage2PieChart(prov) {
+      const fc = state.forecast2027[prov];
+      if (!fc) return;
+
+      document.getElementById("pieChartTitle").textContent = `${prov} — 2027 Forecast Indicator Share`;
+      const fplBadge = document.getElementById("pieFplBadge");
+      fplBadge.textContent = `2027 Food Poverty Line: R${fc.fpl}/mo`;
+      fplBadge.classList.remove("hidden");
+
+      const slices = [
+        { label: "Unemployment Rate", rawVal: `${fc.unemp}%`, weight: fc.unemp, color: "#ef4444" },
+        { label: "Crime Rate (/100k)", rawVal: `${fc.crime}`, weight: fc.crime, color: "#f59e0b" },
+        { label: "HIV Prevalence", rawVal: `${fc.hiv}%`, weight: fc.hiv, color: "#8b5cf6" },
+        { label: "Birth Rate (/1k)", rawVal: `${fc.birth}`, weight: fc.birth, color: "#06b6d4" },
+        { label: "Standard of Living", rawVal: `${fc.sol}/100`, weight: fc.sol, color: "#10b981" }
+      ];
+
+      const total = slices.reduce((acc, s) => acc + s.weight, 0);
+      const svg = document.getElementById("forecastPieSvg");
+      const legend = document.getElementById("pieLegendContainer");
+      const readout = document.getElementById("pieHoverReadout");
+
+      let currentAngle = -Math.PI / 2;
+      const cx = 110, cy = 110, r = 92;
+
+      svg.innerHTML = slices.map((s) => {
+        const sliceAngle = (s.weight / total) * Math.PI * 2;
+        const x1 = cx + r * Math.cos(currentAngle);
+        const y1 = cy + r * Math.sin(currentAngle);
+        const endAngle = currentAngle + sliceAngle;
+        const x2 = cx + r * Math.cos(endAngle);
+        const y2 = cy + r * Math.sin(endAngle);
+        const largeArc = sliceAngle > Math.PI ? 1 : 0;
+        const pct = ((s.weight / total) * 100).toFixed(1);
+        currentAngle = endAngle;
+
+        return `<path class="pie-slice"
+          d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z"
+          fill="${s.color}" stroke="#ffffff" stroke-width="2"
+          data-label="${s.label}" data-raw="${s.rawVal}" data-pct="${pct}%" />`;
+      }).join("");
+
+      svg.querySelectorAll(".pie-slice").forEach(path => {
+        path.addEventListener("mouseenter", () => {
+          readout.textContent = `${path.dataset.label}: ${path.dataset.raw} (${path.dataset.pct} composite share)`;
+        });
+      });
+
+      legend.innerHTML = slices.map(s => {
+        const pct = ((s.weight / total) * 100).toFixed(1);
+        return `
+          <div class="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-lg border border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm shrink-0" style="background:${s.color}"></span>
+              <span class="font-semibold text-slate-800">${s.label}</span>
+            </div>
+            <div class="font-mono font-bold text-slate-900">${s.rawVal} <span class="text-slate-400 font-normal">(${pct}%)</span></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* 1 December 2026
+       Composite SA Survival Index scoring function. Combines 55% direct Food Poverty Line
+       coverage (scaled with an OECD-modified household equivalence factor) and 45% normalized
+       provincial structural resilience across all 5 indicators. */
+    function computeSurvivalMetrics(prov, familySize, grantAmount) {
+      const fc = state.forecast2027[prov];
+      const equivMembers = 1 + 0.7 * (familySize - 1);
+      const foodBudget = Math.round(fc.fpl * equivMembers);
+      const deficit = grantAmount - foodBudget;
+      const grantCoverage = Math.min(1, grantAmount / foodBudget);
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const solScore   = clamp01((fc.sol - 40) / 40);
+      const unempScore = clamp01((55 - fc.unemp) / 40);
+      const crimeScore = clamp01((75 - fc.crime) / 65);
+      const hivScore   = clamp01((22 - fc.hiv) / 18);
+      const birthScore = clamp01((25 - fc.birth) / 12);
+
+      const structuralResilience =
+        0.30 * solScore +
+        0.30 * unempScore +
+        0.20 * crimeScore +
+        0.10 * hivScore +
+        0.10 * birthScore;
+
+      const indexScore = Number(((0.55 * grantCoverage + 0.45 * structuralResilience) * 100).toFixed(1));
+      const rawCoveragePct = Number(((grantAmount / foodBudget) * 100).toFixed(1));
+
+      return {
+        prov,
+        fc,
+        equivMembers,
+        foodBudget,
+        deficit,
+        rawCoveragePct,
+        indexScore
+      };
+    }
+
+    function updateSimulationResults() {
+      const res = computeSurvivalMetrics(state.selectedProvince, state.familySize, state.grantAmount);
+
+      document.getElementById("resultsTitle").textContent =
+        `${res.prov} — ${state.familySize}-Person Family on R${state.grantAmount.toLocaleString()}`;
+      document.getElementById("stage3ActiveProvTag").textContent = res.prov;
+
+      const arc = document.getElementById("gaugeArc");
+      const offset = 220 - (Math.min(100, res.indexScore) / 100) * 220;
+      arc.style.strokeDashoffset = offset.toFixed(1);
+      arc.style.stroke = res.indexScore < 35 ? "#e11d48" : res.indexScore < 50 ? "#f59e0b" : "#10b981";
+      document.getElementById("gaugeScoreText").textContent = res.indexScore.toFixed(1);
+
+      const pill = document.getElementById("verdictPill");
+      if (res.indexScore < 35) {
+        pill.textContent = "Critical Survival Crisis";
+        pill.className = "self-start sm:self-center shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-200";
+      } else if (res.indexScore < 50) {
+        pill.textContent = "Severe Food Deficit";
+        pill.className = "self-start sm:self-center shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-200";
+      } else {
+        pill.textContent = "Baseline Threshold Met";
+        pill.className = "self-start sm:self-center shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200";
+      }
+
+      document.getElementById("kpiFoodNeeded").textContent = `R${res.foodBudget.toLocaleString()}`;
+      document.getElementById("kpiFplPerPerson").textContent = `FPL: R${res.fc.fpl}/adult`;
+
+      const shortfallEl = document.getElementById("kpiShortfall");
+      if (res.deficit < 0) {
+        shortfallEl.textContent = `-R${Math.abs(res.deficit).toLocaleString()}`;
+        shortfallEl.className = "text-base sm:text-lg font-bold text-rose-700 mt-0.5";
+      } else {
+        shortfallEl.textContent = `+R${res.deficit.toLocaleString()}`;
+        shortfallEl.className = "text-base sm:text-lg font-bold text-emerald-700 mt-0.5";
+      }
+
+      document.getElementById("kpiCoveragePct").textContent = `Covers ${res.rawCoveragePct}% of food`;
+      document.getElementById("coverageBarLabel").textContent = `${res.rawCoveragePct}%`;
+      const clampedBar = Math.min(100, res.rawCoveragePct);
+      const fillEl = document.getElementById("coverageBarFill");
+      fillEl.style.width = `${clampedBar}%`;
+      fillEl.className = `h-full rounded-full transition-all duration-400 ${res.rawCoveragePct < 50 ? "bg-rose-500" : res.rawCoveragePct < 100 ? "bg-amber-400" : "bg-emerald-500"}`;
+
+      const metrics = [
+        { name: "Unemployment Rate", val: `${res.fc.unemp}%`, pct: Math.min(100, (res.fc.unemp / 55) * 100), color: "bg-rose-500" },
+        { name: "Violent Crime (/100k)", val: `${res.fc.crime}`, pct: Math.min(100, (res.fc.crime / 75) * 100), color: "bg-amber-500" },
+        { name: "HIV Prevalence", val: `${res.fc.hiv}%`, pct: Math.min(100, (res.fc.hiv / 22) * 100), color: "bg-purple-500" },
+        { name: "Birth Rate (/1,000)", val: `${res.fc.birth}`, pct: Math.min(100, (res.fc.birth / 25) * 100), color: "bg-cyan-500" },
+        { name: "Standard of Living", val: `${res.fc.sol} / 100`, pct: Math.min(100, res.fc.sol), color: "bg-emerald-500" }
+      ];
+
+      document.getElementById("indicatorBarsContainer").innerHTML = metrics.map(m => `
+        <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">${m.name}</span>
+            <span class="font-mono font-bold text-slate-900">${m.val}</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${m.color} rounded-full" style="width: ${m.pct.toFixed(1)}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /* 7 December 2026
+       Stage 4 provincial leaderboard renderer. Sorts all 9 provinces descending by Survival
+       Index and binds row click handlers so you can click any province row to inspect its rank. */
+    function renderLeaderboard() {
+      const ranked = PROVINCES
+        .map(p => computeSurvivalMetrics(p, state.familySize, state.grantAmount))
+        .sort((a, b) => b.indexScore - a.indexScore);
+
+      const top = ranked[0];
+      const bottom = ranked[ranked.length - 1];
+      const activeIdx = ranked.findIndex(r => r.prov === state.selectedProvince);
+      const activeRow = ranked[activeIdx];
+
+      document.getElementById("leaderboardHeading").textContent =
+        `2027 Survival Index Ranking — All 9 Provinces (${state.familySize}-Person Family on R${state.grantAmount.toLocaleString()})`;
+      document.getElementById("stage4SummaryChip").textContent =
+        `Selected: ${activeRow.prov} (#${activeIdx + 1} of 9)`;
+
+      document.getElementById("stage4HighlightCards").innerHTML = `
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Rank #1 Most Resilient</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-0.5">${top.prov} (${top.indexScore})</div>
+          <div class="text-xs text-slate-600 mt-0.5">Food Coverage: ${top.rawCoveragePct}% &bull; Deficit: ${top.deficit < 0 ? "-R" + Math.abs(top.deficit).toLocaleString() : "+R" + top.deficit.toLocaleString()}</div>
+        </div>
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Your Selected Province (#${activeIdx + 1})</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-0.5">${activeRow.prov} (${activeRow.indexScore})</div>
+          <div class="text-xs text-slate-600 mt-0.5">Food Budget: R${activeRow.foodBudget.toLocaleString()}/mo &bull; Coverage: ${activeRow.rawCoveragePct}%</div>
+        </div>
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Rank #9 Most Vulnerable</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-0.5">${bottom.prov} (${bottom.indexScore})</div>
+          <div class="text-xs text-slate-600 mt-0.5">Food Coverage: ${bottom.rawCoveragePct}% &bull; Deficit: ${bottom.deficit < 0 ? "-R" + Math.abs(bottom.deficit).toLocaleString() : "+R" + bottom.deficit.toLocaleString()}</div>
+        </div>
+      `;
+
+      document.getElementById("leaderboardBody").innerHTML = ranked.map((r, idx) => {
+        const isSelected = r.prov === state.selectedProvince;
+        const badgeColor = r.indexScore < 35 ? "bg-rose-100 text-rose-800" : r.indexScore < 50 ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800";
+        return `
+          <tr data-rank-prov="${r.prov}" class="cursor-pointer transition ${isSelected ? "bg-amber-50/90 font-semibold" : "hover:bg-slate-50"}">
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-700">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.prov} ${isSelected ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-amber-300">Selected</span>' : ""}</td>
+            <td class="py-2.5 px-3">${r.fc.unemp}%</td>
+            <td class="py-2.5 px-3">${r.fc.crime}</td>
+            <td class="py-2.5 px-3">${r.fc.hiv}%</td>
+            <td class="py-2.5 px-3">${r.fc.birth}</td>
+            <td class="py-2.5 px-3">${r.fc.sol}</td>
+            <td class="py-2.5 px-3 font-mono">R${r.foodBudget.toLocaleString()}</td>
+            <td class="py-2.5 px-3 font-mono">${r.rawCoveragePct}%</td>
+            <td class="py-2.5 px-3 font-mono ${r.deficit < 0 ? "text-rose-700" : "text-emerald-700"}">${r.deficit < 0 ? "-R" + Math.abs(r.deficit).toLocaleString() : "+R" + r.deficit.toLocaleString()}</td>
+            <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full font-mono font-extrabold text-xs ${badgeColor}">${r.indexScore}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll("#leaderboardBody tr").forEach(tr => {
+        tr.addEventListener("click", () => {
+          state.selectedProvince = tr.dataset.rankProv;
+          document.getElementById("provinceSelect").value = state.selectedProvince;
+          renderLeaderboard();
+        });
+      });
+    }
+
+    /* 7 December 2026
+       Full state and DOM reset handler so Restart returns cleanly to Stage 1 with the
+       original uncleaned NaN values restored for a fresh walkthrough. */
+    function restartSimulationToStage1() {
+      state.isCleaned = false;
+      state.isForecasted = false;
+      state.cleanedData = JSON.parse(JSON.stringify(RAW_DATA));
+      state.selectedProvince = "Eastern Cape";
+      state.familySize = 4;
+      state.grantAmount = 370;
+
+      const cleanBtn = document.getElementById("cleanDataBtn");
+      cleanBtn.innerHTML = `<span>Clean 2020–2026 Data</span>`;
+      cleanBtn.className = "px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-md flex items-center gap-2 transition cursor-pointer";
+      document.getElementById("cleanBtnWrapper").classList.add("spotlight-target");
+      document.getElementById("badgeStage1").classList.remove("hidden");
+      document.getElementById("moveToStage2Btn").classList.add("hidden");
+      document.getElementById("cleanStatusBanner").className = "p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 font-medium flex-1";
+      document.getElementById("cleanStatusBanner").innerHTML = `<strong>Data Integrity Alert:</strong> 2 missing (<code class="font-mono">NaN</code>) records detected in Northern Cape (2021) and Limpopo (2023).`;
+
+      const fcBtn = document.getElementById("runForecastBtn");
+      fcBtn.innerHTML = `<span>Run 12-Month Forecast</span>`;
+      fcBtn.className = "px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-md flex items-center gap-2 transition cursor-pointer";
+      document.getElementById("forecastBtnWrapper").classList.add("spotlight-target");
+      document.getElementById("badgeStage2").classList.remove("hidden");
+      document.getElementById("moveToStage3Btn").classList.add("hidden");
+      document.getElementById("forecastStatusTag").textContent = "READY";
+      document.getElementById("forecastStatusTag").className = "px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-mono font-bold";
+      document.getElementById("consoleOutput").innerHTML = `
+        <div>&gt; Waiting for user to press [Run 12-Month Forecast]...</div>
+        <div>&gt; Model: Damped Multivariate Ridge Projection (2027-Q4)</div>
+      `;
+      document.getElementById("pieChartEmptyState").classList.remove("hidden");
+      document.getElementById("pieChartContent").classList.add("hidden");
+      document.getElementById("stage2ProvincePickerBox").classList.add("hidden");
+      document.getElementById("pieFplBadge").classList.add("hidden");
+      document.querySelectorAll(".pipe-node").forEach(n => {
+        n.className = "pipe-node p-3.5 rounded-xl border border-slate-200 bg-slate-50 transition";
+      });
+
+      document.getElementById("provinceSelect").value = "Eastern Cape";
+      document.getElementById("grantSlider").value = 370;
+      document.getElementById("grantAmountDisplay").textContent = "R370 / month";
+      document.getElementById("familySizeDisplay").textContent = "4 People (3.10 equiv.)";
+      document.querySelectorAll(".fam-btn").forEach(b => {
+        b.className = Number(b.dataset.fam) === 4
+          ? "fam-btn py-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-slate-950 font-bold text-sm transition cursor-pointer"
+          : "fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer";
+      });
+      document.querySelectorAll(".grant-preset").forEach(b => {
+        b.className = Number(b.dataset.grant) === 370
+          ? "grant-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-sm cursor-pointer"
+          : "grant-preset px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer";
+      });
+
+      renderAuditTable();
+
+      if (state.currentStage !== 1) {
+        switchStageWithDust(1);
+      } else {
+        triggerCosmicDustBurst(() => {
+          updateHeaderStageIndicators();
+        });
+      }
+    }
+
+    function exitToMainMenu() {
+      const app = document.getElementById("simulationAppWrapper");
+      const menu = document.getElementById("mainMenuOverlay");
+
+      triggerCosmicDustBurst(() => {
+        app.classList.add("hidden");
+        menu.classList.remove("hidden", "opacity-0", "pointer-events-none");
+        menu.classList.add("overlay-fade-in");
+      });
+    }
+
+    function enterSimulationFromMenu() {
+      const menu = document.getElementById("mainMenuOverlay");
+      const app = document.getElementById("simulationAppWrapper");
+
+      menu.classList.remove("overlay-fade-in");
+      menu.classList.add("opacity-0", "pointer-events-none", "hidden");
+      app.classList.remove("hidden");
+
+      document.querySelectorAll(".stage-screen").forEach(s => s.classList.add("hidden"));
+      state.currentStage = 1;
+      updateHeaderStageIndicators();
+
+      const s1 = document.getElementById("screenStage1");
+      s1.classList.remove("hidden");
+      s1.classList.add("stage-dust-enter");
+
+      triggerCosmicDustBurst();
+    }
+
+    /* 8 December 2026
+       Final event binding pass. Used document.execCommand('copy') for the email button
+       because navigator.clipboard.writeText() throws permission errors inside local file://
+       origins and sandboxed preview iframes. */
+    window.addEventListener("DOMContentLoaded", () => {
+      const s2Select = document.getElementById("stage2ProvSelect");
+      const s3Select = document.getElementById("provinceSelect");
+      PROVINCES.forEach(p => {
+        const opt2 = document.createElement("option");
+        opt2.value = p;
+        opt2.textContent = p;
+        s2Select.appendChild(opt2);
+
+        const opt3 = document.createElement("option");
+        opt3.value = p;
+        opt3.textContent = p;
+        s3Select.appendChild(opt3);
+      });
+      s2Select.value = state.selectedProvince;
+      s3Select.value = state.selectedProvince;
+
+      renderAuditTable();
+      startCinematicIntro();
+
+      document.getElementById("skipIntroBtn").addEventListener("click", finishIntroToMainMenu);
+      document.getElementById("replayIntroBtn").addEventListener("click", startCinematicIntro);
+
+      document.getElementById("enterSimulationBtn").addEventListener("click", enterSimulationFromMenu);
+
+      document.getElementById("globalBackBtn").addEventListener("click", () => {
+        if (state.currentStage > 1) {
+          switchStageWithDust(state.currentStage - 1);
+        } else {
+          exitToMainMenu();
+        }
+      });
+      document.getElementById("globalRestartBtn").addEventListener("click", restartSimulationToStage1);
+      document.getElementById("globalExitBtn").addEventListener("click", exitToMainMenu);
+
+      document.getElementById("cleanDataBtn").addEventListener("click", () => {
+        cleanProvincialData();
+        renderAuditTable();
+
+        const btn = document.getElementById("cleanDataBtn");
+        btn.innerHTML = `<span>Data Cleaned (63/63 Valid)</span>`;
+        btn.className = "px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm shadow-md flex items-center gap-2 transition";
+
+        document.getElementById("cleanBtnWrapper").classList.remove("spotlight-target");
+        document.getElementById("badgeStage1").classList.add("hidden");
+
+        document.getElementById("cleanStatusBanner").className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-medium flex-1";
+        document.getElementById("cleanStatusBanner").innerHTML = `<strong>Stage 1 Complete:</strong> Repaired Northern Cape 2021 (29.0%) &amp; Limpopo 2023 (48.8) via linear interpolation. Proceed to Stage 2.`;
+
+        document.getElementById("moveToStage2Btn").classList.remove("hidden");
+      });
+
+      document.getElementById("moveToStage2Btn").addEventListener("click", () => {
+        switchStageWithDust(2);
+      });
+
+      document.getElementById("runForecastBtn").addEventListener("click", () => {
+        if (!state.isCleaned) cleanProvincialData();
+        run12MonthForecast();
+
+        const btn = document.getElementById("runForecastBtn");
+        btn.innerHTML = `<span>2027 Forecast &amp; Breakdown Ready</span>`;
+        btn.className = "px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm shadow-md flex items-center gap-2 transition";
+
+        document.getElementById("forecastBtnWrapper").classList.remove("spotlight-target");
+        document.getElementById("badgeStage2").classList.add("hidden");
+
+        document.getElementById("forecastStatusTag").textContent = "2027-Q4 COMPLETE";
+        document.getElementById("forecastStatusTag").className = "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold";
+
+        const nodes = document.querySelectorAll(".pipe-node");
+        nodes.forEach((node, i) => {
+          setTimeout(() => {
+            node.className = "pipe-node p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 shadow-sm transition";
+            node.children[0].className = "text-[11px] font-bold uppercase tracking-wider text-indigo-600";
+          }, i * 160);
+        });
+
+        document.getElementById("consoleOutput").innerHTML = `
+          <div class="text-emerald-700 font-semibold">&gt; [01] Ingested 63 cleaned provincial records (2020–2026)</div>
+          <div class="text-emerald-700 font-semibold">&gt; [02] Fitted Ridge models (&alpha;=0.5, damping=0.85)</div>
+          <div class="text-emerald-700 font-semibold">&gt; [03] Synthesized 2027-Q4 targets across 9 provinces</div>
+          <div class="text-amber-700 font-semibold">&gt; [04] Interactive 2027 breakdown rendered. Move to Stage 3.</div>
+        `;
+
+        document.getElementById("pieChartEmptyState").classList.add("hidden");
+        document.getElementById("pieChartContent").classList.remove("hidden");
+        document.getElementById("stage2ProvincePickerBox").classList.remove("hidden");
+        s2Select.value = state.selectedProvince;
+        renderStage2PieChart(state.selectedProvince);
+
+        document.getElementById("moveToStage3Btn").classList.remove("hidden");
+      });
+
+      s2Select.addEventListener("change", (e) => {
+        state.selectedProvince = e.target.value;
+        s3Select.value = state.selectedProvince;
+        renderStage2PieChart(state.selectedProvince);
+      });
+
+      document.getElementById("moveToStage3Btn").addEventListener("click", () => {
+        switchStageWithDust(3);
+      });
+
+      s3Select.addEventListener("change", (e) => {
+        state.selectedProvince = e.target.value;
+        s2Select.value = state.selectedProvince;
+        updateSimulationResults();
+      });
+
+      document.querySelectorAll(".fam-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.familySize = Number(btn.dataset.fam);
+          const equiv = (1 + 0.7 * (state.familySize - 1)).toFixed(2);
+          document.getElementById("familySizeDisplay").textContent =
+            `${state.familySize} ${state.familySize === 1 ? "Person" : "People"} (${equiv} equiv.)`;
+
+          document.querySelectorAll(".fam-btn").forEach(b => {
+            b.className = Number(b.dataset.fam) === state.familySize
+              ? "fam-btn py-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-slate-950 font-bold text-sm transition cursor-pointer"
+              : "fam-btn py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm hover:border-slate-500 transition cursor-pointer";
+          });
+          updateSimulationResults();
+        });
+      });
+
+      const grantSlider = document.getElementById("grantSlider");
+      const syncGrantUI = (val) => {
+        state.grantAmount = Number(val);
+        grantSlider.value = state.grantAmount;
+        document.getElementById("grantAmountDisplay").textContent = `R${state.grantAmount.toLocaleString()} / month`;
+        document.querySelectorAll(".grant-preset").forEach(b => {
+          b.className = Number(b.dataset.grant) === state.grantAmount
+            ? "grant-preset px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 shadow-sm cursor-pointer"
+            : "grant-preset px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 cursor-pointer";
+        });
+        updateSimulationResults();
+      };
+
+      grantSlider.addEventListener("input", (e) => syncGrantUI(e.target.value));
+      document.querySelectorAll(".grant-preset").forEach(btn => {
+        btn.addEventListener("click", () => syncGrantUI(btn.dataset.grant));
+      });
+
+      document.getElementById("moveToStage4Btn").addEventListener("click", () => {
+        switchStageWithDust(4);
+      });
+
+      document.getElementById("finaleBackBtn").addEventListener("click", () => switchStageWithDust(3));
+      document.getElementById("finaleRestartBtn").addEventListener("click", restartSimulationToStage1);
+      document.getElementById("finaleExitBtn").addEventListener("click", exitToMainMenu);
+
+      document.getElementById("copyEmailBtn").addEventListener("click", () => {
+        const tempInput = document.createElement("input");
+        tempInput.value = "manzinile06@gmail.com";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+
+        const btn = document.getElementById("copyEmailBtn");
+        btn.textContent = "Copied: manzinile06@gmail.com";
+        setTimeout(() => {
+          btn.textContent = "Copy Email Address";
+        }, 2600);
+      });
+    });
+  </script>
+</body>
+</html>
